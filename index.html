@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b1f3f">
+<title>Visor de exposición al calor · Infraestructura eléctrica</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+:root{--tinta:#2a2230;--suave:#655a6b;--linea:#e2dce4;--fondo:#fff;--tenue:#f6f3f7;--marca:#3b1f3f;--acento:#c8400f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}@media print{html,body{height:auto!important}}
+body{font:14px/1.4 "Segoe UI",system-ui,Arial,sans-serif;color:var(--tinta);display:grid;grid-template-columns:348px 1fr;background:var(--fondo)}
+h1{font-size:17px;line-height:1.25;margin:0}h2{font-size:13px;margin:0 0 8px;font-weight:600}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+#lado{height:100vh;overflow-y:auto;border-right:1px solid var(--linea)}
+.enc{background:var(--marca);color:#fff;padding:16px 18px}.enc p{margin:4px 0 0;color:#dccfe0;font-size:12.5px}
+.sec{padding:14px 18px;border-bottom:1px solid var(--linea)}
+.fecha{display:grid;grid-template-columns:34px 1fr 34px;gap:6px}
+select,input[type=text]{width:100%;padding:7px 8px;border:1px solid #bdb2c1;border-radius:6px;background:#fff;min-width:0}
+.fecha button,.bt{border:1px solid #bdb2c1;background:#fff;border-radius:6px;padding:7px 10px}
+button:hover:not(:disabled){background:var(--tenue)}button:disabled{opacity:.4;cursor:default}
+.seg{display:flex;border:1px solid #bdb2c1;border-radius:6px;overflow:hidden}
+.seg button{flex:1;border:0;border-right:1px solid #bdb2c1;background:#fff;padding:8px 4px;font-size:13px}.seg button:last-child{border:0}
+.seg button[aria-pressed=true]{background:var(--marca);color:#fff}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.kpi b{display:block;font-size:23px;line-height:1.15;font-weight:600}.kpi span{font-size:12px;color:var(--suave)}
+.campo{display:block;margin-top:9px}.campo>span{display:block;font-size:12px;color:var(--suave);margin-bottom:3px}
+.tipos{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:13px}.tipos label{display:flex;gap:5px;align-items:center}
+.ley button{display:grid;grid-template-columns:16px 1fr auto;gap:9px;align-items:center;width:100%;border:0;background:none;padding:4px 6px;margin:0 -6px;border-radius:5px;text-align:left;font-size:13px}
+.ley i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(42,34,48,.35)}.ley em{font-style:normal;color:var(--suave);font-variant-numeric:tabular-nums}
+.ley button[aria-pressed=false]{opacity:.38}
+.aviso{background:#fbeee6;border-radius:6px;padding:9px 11px;font-size:12.5px;margin-top:10px}
+.rank{list-style:none;margin:0;padding:0}.rank button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;border:0;background:none;padding:6px;margin:0 -6px;border-radius:5px;text-align:left;font-size:13px}
+.rank small{color:var(--suave);grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rank b{font-variant-numeric:tabular-nums}
+.acc{display:flex;gap:8px;flex-wrap:wrap}.pri{background:var(--acento);border-color:var(--acento);color:#fff}.pri:hover:not(:disabled){background:#a8340b}
+.nota{font-size:12px;color:var(--suave);margin:8px 0 0}
+#zona{position:relative;height:100vh}#mapa{position:absolute;inset:0;background:#e9e6ea}
+#base{position:absolute;left:12px;top:12px;background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.25);padding:8px 10px;font-size:12.5px;z-index:2}#base label{display:flex;gap:6px;align-items:center;margin-top:5px}
+#ficha{position:absolute;right:12px;bottom:34px;width:340px;max-height:calc(100% - 170px);overflow:auto;background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:14px 16px;z-index:3}
+#ficha header{display:flex;justify-content:space-between;gap:8px}#ficha h2{font-size:15px;margin:0}#ficha .x{border:0;background:none;font-size:20px;line-height:1;padding:2px 6px}
+#ficha .gr{font-size:32px;font-weight:600;line-height:1.1;margin:8px 0 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0;font-size:13px}dt{color:var(--suave)}dd{margin:0;text-align:right}
+.eti{display:inline-block;border-radius:4px;padding:2px 8px;font-weight:600;font-size:12.5px}
+#tip{position:absolute;pointer-events:none;background:var(--tinta);color:#fff;font-size:12px;padding:5px 8px;border-radius:5px;z-index:5;white-space:nowrap}
+[hidden]{display:none!important}
+#rep{border:0;padding:0;width:min(980px,96vw);max-height:94vh;border-radius:8px}#rep::backdrop{background:rgba(42,34,48,.55)}
+.rb{display:flex;justify-content:flex-end;gap:8px;padding:10px 20px;border-bottom:1px solid var(--linea);position:sticky;top:0;background:#fff}
+#hoja{padding:22px 28px}#hoja h1{font-size:21px}#hoja h2{font-size:15px;margin:20px 0 8px}#hoja img{width:100%;border:1px solid var(--linea);border-radius:4px;margin-top:14px}
+#hoja .kpi{grid-template-columns:repeat(4,1fr);margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th{text-align:left;background:var(--tenue);font-weight:600}th,td{padding:5px 8px;border-bottom:1px solid var(--linea)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+#barra,#leyM,#bCapas,#bVer{display:none}
+@media(max-width:820px){#hoja .kpi{grid-template-columns:1fr 1fr}}
+@media screen and (max-width:820px),screen and (max-height:500px){
+ body{display:block;height:100vh;height:100dvh;overflow:hidden}
+ #barra{display:flex;align-items:center;gap:10px;position:fixed;inset:0 0 auto;height:calc(54px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:var(--marca);color:#fff;z-index:6}
+ #barra div{flex:1;min-width:0}#barra b,#barra span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#barra b{font-size:15px;line-height:1.25}#barra span{font-size:12px;color:#dccfe0}
+ #bPanel{border:1px solid #a98fae;background:none;color:#fff;border-radius:6px;min-height:40px;padding:0 14px;white-space:nowrap}#bPanel:hover{background:#54305a}
+ #lado{position:fixed;inset:calc(54px + env(safe-area-inset-top)) 0 0;height:auto;border:0;background:#fff;z-index:5;visibility:hidden;transform:translateY(12px);opacity:0;transition:transform .18s,opacity .18s,visibility .18s;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ #lado.abierto{visibility:visible;transform:none;opacity:1}#lado .enc{display:none}
+ #lado.abierto #bVer{display:block;position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:46px;box-shadow:0 0 0 12px #fff}
+ #zona{position:fixed;inset:calc(54px + env(safe-area-inset-top)) 0 0;height:auto}
+ select,input[type=text]{font-size:16px;min-height:44px}.fecha{grid-template-columns:44px 1fr 44px}.seg button,.bt{min-height:44px}.ley button{min-height:36px}.rank button{min-height:44px}
+ .tipos label,#base label{min-height:36px;margin-top:0}.tipos input,#base input{width:18px;height:18px}
+ #base{left:10px;top:10px;padding:0;max-width:calc(100% - 76px)}#base:not(.abierto)>*:not(#bCapas){display:none}#bCapas{display:block;border:0;background:none;min-height:42px;padding:0 14px;border-radius:6px;font-size:14px}
+ #base.abierto{padding:0 12px 8px}#base.abierto>*{display:block}#base.abierto>label{display:flex}#base.abierto>[hidden]{display:none}#base.abierto #bCapas{padding:0;width:100%;text-align:left;font-weight:600}
+ #leyM{display:flex;flex-wrap:wrap;gap:3px 10px;position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100% - 96px);background:rgba(255,255,255,.94);border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.25);padding:6px 10px;font-size:12px;z-index:2}
+ #leyM b{width:100%;font-weight:600}#leyM span{display:flex;align-items:center;gap:4px;white-space:nowrap}#leyM i{width:11px;height:11px;border-radius:50%;border:1px solid rgba(42,34,48,.35)}
+ #ficha{left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:12px 12px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));z-index:4}#ficha .x{min-width:44px;min-height:44px;margin:-10px -10px 0 0}#ficha #graf{max-width:420px}
+ #tip{white-space:normal;max-width:calc(100% - 16px);font-size:13px}
+ #rep{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}#hoja{padding:16px}.rb{padding:10px 16px}
+ .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{display:none}.maplibregl-ctrl-group button{width:40px;height:40px}
+}
+@media print{@page{size:A4;margin:12mm}body.imp{display:block}body.imp>*:not(#hoja){display:none!important}body.imp>#hoja{padding:0}tr,img,.kpi{break-inside:avoid}h2{break-after:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+#acceso{position:fixed;inset:0;z-index:50;background:#3b1f3f;display:grid;place-items:center;padding:16px}#acceso form{background:#fff;border-radius:10px;padding:24px;width:100%;max-width:360px;box-sizing:border-box}
+#acceso h1{font-size:19px;margin:0 0 6px;color:#2a2230}#acceso p{margin:0 0 14px;font-size:14px;color:#5d5463}#acceso label{display:block;font-size:14px;margin-bottom:4px}#acceso input{width:100%;box-sizing:border-box;font-size:16px;min-height:44px;padding:0 10px;border:1px solid #b5abb9;border-radius:6px}
+#acceso button{width:100%;min-height:44px;margin-top:12px}#accErr{color:#a32a00!important;margin:10px 0 0!important;min-height:20px}
+</style>
+</head>
+<body>
+<div id="acceso"><form><h1>Exposición al calor de la infraestructura eléctrica</h1><p>Acceso restringido. Ingresa la contraseña que te compartieron.</p>
+<input type="text" name="username" value="visor-calor" autocomplete="username" hidden><label for="clave">Contraseña</label><input type="password" id="clave" autocomplete="current-password" required autofocus>
+<button class="bt pri">Entrar</button><p id="accErr" role="alert"></p></form></div>
+<header id="barra"><div><b>Exposición al calor</b><span id="bInfo"></span></div><button id="bPanel" aria-expanded="false" aria-controls="lado">Datos y filtros</button></header>
+<aside id="lado">
+  <div class="enc"><h1>Exposición al calor de la infraestructura eléctrica</h1><p>Temperatura máxima diaria del aire · SENAMHI</p></div>
+  <div class="sec">
+    <h2><label for="fecha">Día</label></h2>
+    <div class="fecha"><button id="ant" aria-label="Día anterior">‹</button><select id="fecha"></select><button id="sig" aria-label="Día siguiente">›</button></div>
+    <div id="avFecha" class="aviso" hidden></div>
+  </div>
+  <div class="sec">
+    <h2>Qué mostrar</h2>
+    <div class="seg" id="modo"><button data-m="t">Temperatura</button><button data-m="a">Vs. normal</button><button data-m="u">Umbral Art. 4</button></div>
+    <div id="crit" hidden><label class="campo"><span>Cómo evaluar el +2 °C</span><select id="criterio"><option value="0">Máxima del día</option><option value="1">Promedio del mes a la fecha</option></select></label></div>
+    <div id="avModo" class="aviso" hidden></div>
+    <div class="ley" id="ley" style="margin-top:12px"></div>
+  </div>
+  <div class="sec"><div class="kpi" id="kpi"></div></div>
+  <div class="sec">
+    <h2>Filtros</h2>
+    <label class="campo"><span>Departamento</span><select id="fDep"></select></label>
+    <label class="campo"><span>Empresa</span><select id="fEmp"></select></label>
+    <label class="campo"><span>Código de línea</span><input type="text" id="fLin" list="dlLin" placeholder="Ej.: L-2238" autocomplete="off"><datalist id="dlLin"></datalist></label>
+    <div class="tipos"><label><input type="checkbox" data-t="0" checked>Estructuras</label><label><input type="checkbox" data-t="1" checked>Subestaciones</label><label><input type="checkbox" data-t="2" checked>Centrales</label></div>
+    <p style="margin:12px 0 0"><button class="bt" id="limpiar">Quitar filtros</button></p>
+  </div>
+  <div class="sec"><h2 id="tRank">Líneas más expuestas</h2><ul class="rank" id="rank"></ul></div>
+  <div class="sec">
+    <h2>Reporte del día</h2>
+    <div class="acc"><button class="bt pri" id="bRep">Ver reporte</button><button class="bt" id="bCsv">Exportar CSV</button></div>
+    <p class="nota">Respeta los filtros aplicados.</p>
+    <p class="nota" id="pie"></p>
+  </div>
+  <button class="bt pri" id="bVer">Ver mapa</button>
+</aside>
+<main id="zona">
+  <div id="mapa"></div>
+  <div id="base"><button id="bCapas" aria-expanded="false">Capas</button><select id="fondo" aria-label="Mapa de fondo"><option value="gris">Mapa claro</option><option value="topo">Topográfico</option><option value="sat">Satélite</option></select>
+    <label><input type="checkbox" id="vLin" checked>Líneas de transmisión</label><label><input type="checkbox" id="vRt" checked>Estaciones SENAMHI: tiempo real</label><div id="rtInfo" class="nota" style="margin:2px 0 0 20px;max-width:210px" aria-live="polite">Consultando…</div>
+    <label><input type="checkbox" id="vEst">Estaciones SENAMHI: máxima del día</label></div>
+  <div id="leyM" aria-hidden="true"></div>
+  <div id="ficha" hidden></div>
+  <div id="tip" hidden></div>
+</main>
+<dialog id="rep"><div class="rb"><button class="bt pri" id="bImp">Imprimir o guardar PDF</button><button class="bt" id="bCer">Cerrar</button></div><div id="hoja"></div></dialog>
+
+<script src="lib/maplibre-gl.js"></script>
+<script type="text/plain" id="app">
+'use strict';
+const $=s=>document.querySelector(s), ND=-32768, UMBRAL=2, MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=1)=>v==null||Number.isNaN(v)?'S/D':v.toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}).replace(/^-/,'−');
+const sg=v=>v==null?'S/D':(v>0?'+':'')+num(v), ent=v=>v.toLocaleString('es-PE');
+const bin=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const B=window.BASE,N=B.n[0]+B.n[1]+B.n[2],lon=bin(B.lon,Int32Array),lat=bin(B.lat,Int32Array),alt=bin(B.alt,Int16Array),dep=bin(B.dep,Uint8Array),sec=bin(B.sec,Uint8Array),emp=bin(B.emp,Uint16Array),lin=bin(B.lin,Uint16Array),ref=bin(B.ref,Uint8Array),cod=B.cod.split('\n');
+const PIURA=B.tDep.indexOf('PIURA'), tipo=i=>i<B.n[0]?0:i<B.n[0]+B.n[1]?1:2, TN=['Estructura','Subestación','Central'];
+const idxPiura=[];for(let i=0;i<N;i++)if(dep[i]===PIURA)idxPiura.push(i);
+
+const CL={
+ t:{n:['Menos de 10 °C','10 a 20 °C','20 a 25 °C','25 a 30 °C','30 a 35 °C','35 °C o más'],c:['#fde9d6','#fbc99a','#f29a55','#d9661f','#a13d0c','#5c1f05'],f:v=>v<100?0:v<200?1:v<250?2:v<300?3:v<350?4:5},
+ a:{n:['Más de 4 °C por debajo','2 a 4 °C por debajo','Cerca de la normal (±2 °C)','2 a 4 °C por encima','Más de 4 °C por encima'],c:['#1f5fa8','#86b3dd','#cfcbd1','#ee9a7a','#b3261e'],f:v=>v<-40?0:v<-20?1:v<=20?2:v<=40?3:4},
+ u:{n:['Supera +2 °C','No supera','Sin dato ese día','Sin línea base 2026','Fuera de vigencia'],c:['#b3261e','#1b7f6b','#8d8492','#d5d0d8','#b9b2bd']}
+};
+const SD='#d5d0d8';
+let F=null,D=null,modo='t',crit=0,off=new Set(),vis=[],sel=-1,mapaListo=false;
+const DEC={};
+const mesDe=f=>+f.slice(5,7), bonita=f=>{const[a,m,d]=f.split('-');return `${+d} de ${MES[m-1]} de ${a}`}, vig=f=>f>='2027-01-01'&&f<='2027-05-31';
+
+function cargar(f){return DEC[f]||(DEC[f]=new Promise((ok,mal)=>{
+  const s=document.createElement('script');abre('data/dias/'+f).then(u=>{s.src=u},()=>s.onerror());s.onerror=()=>{delete DEC[f];mal(new Error('No se pudo leer data/dias/'+f+'.js'))};
+  s.onload=()=>{const r=window.DIAS[f];let t=bin(r.t,Int16Array),a=bin(r.a,Int16Array);
+    if(r.retro){const T=new Int16Array(N).fill(ND),A=new Int16Array(N).fill(ND);idxPiura.forEach((i,k)=>{T[i]=t[k];A[i]=a[k]});t=T;a=A}
+    delete window.DIAS[f];s.remove();ok({f,retro:r.retro,t,a,ref:r.ref,est:r.est})};
+  document.head.append(s)}))}
+
+// Artículo 4: usa la lectura medida en la estación de referencia, no la temperatura estimada
+function art4(i,d=D){
+  const m=mesDe(d.f);if(m>5||!(d.retro||vig(d.f)))return{e:4};
+  for(let k=0;k<3;k++){const r=ref[i*3+k];if(r===255)break;const x=d.ref[r];if(x[0]!=null){const b=B.base[r].base[m-1],v=crit?x[1]:x[0],dt=v-b;return{e:Math.round(dt*1e4)/1e4>UMBRAL?0:1,r,v,b,dt,n:x[2]}}}
+  return{e:ref[i*3]===255?3:2};
+}
+const clase=i=>modo==='u'?art4(i).e:(modo==='t'?D.t[i]:D.a[i])===ND?-1:CL[modo].f(modo==='t'?D.t[i]:D.a[i]);
+
+// ---------- mapa ----------
+const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',tiles=(p,z,at)=>({type:'raster',tiles:[ES+p+'/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:z,attribution:at}),vacio={type:'FeatureCollection',features:[]};
+const mapa=new maplibregl.Map({container:'mapa',preserveDrawingBuffer:true,bounds:[[-82,-18.6],[-68.3,-2]],fitBoundsOptions:{padding:20},maxZoom:18,attributionControl:{compact:true},
+ style:{version:8,sources:{gris:tiles('Canvas/World_Light_Gray_Base',16,'Esri'),topo:tiles('World_Topo_Map',18,'Esri'),sat:tiles('World_Imagery',18,'Esri, Maxar'),dep:{type:'geojson',data:B.deptos},lin:{type:'geojson',data:B.lineas},act:{type:'geojson',data:vacio,buffer:16,maxzoom:9,tolerance:0},est:{type:'geojson',data:vacio},rt:{type:'geojson',data:vacio},sel:{type:'geojson',data:vacio}},
+ layers:[{id:'bg',type:'background',paint:{'background-color':'#e9e6ea'}},
+  ...['gris','topo','sat'].map(k=>({id:k,type:'raster',source:k,layout:{visibility:k==='gris'?'visible':'none'}})),
+  {id:'dep',type:'line',source:'dep',paint:{'line-color':'#7d7284','line-width':.8}},
+  {id:'lin',type:'line',source:'lin',paint:{'line-color':'#4b4152','line-width':['interpolate',['linear'],['zoom'],5,.4,12,1.6],'line-opacity':.55}},
+  {id:'act',type:'circle',source:'act',paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],5,['case',['==',['get','k'],0],1.7,3],9,['case',['==',['get','k'],0],3,5],14,['case',['==',['get','k'],0],6,9]],'circle-stroke-color':['case',['==',['get','k'],0],'rgba(42,34,48,.45)','#2a2230'],'circle-stroke-width':['interpolate',['linear'],['zoom'],5,['case',['==',['get','k'],0],0,1],9,['case',['==',['get','k'],0],.5,1.4]]}},
+  {id:'est',type:'circle',source:'est',layout:{visibility:'none'},paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],5,4,10,8],'circle-stroke-color':'#fff','circle-stroke-width':2}},
+  {id:'rt',type:'circle',source:'rt',paint:{'circle-color':'#0b5cad','circle-radius':['interpolate',['linear'],['zoom'],5,3.5,10,7],'circle-stroke-color':'#fff','circle-stroke-width':1.5}},
+  {id:'rtEti',type:'symbol',source:'rt',layout:{'icon-image':['get','img'],'icon-anchor':'bottom','icon-offset':[0,-6],'icon-padding':1,'symbol-sort-key':['-',0,['get','v']]}},
+  {id:'sel',type:'circle',source:'sel',paint:{'circle-color':'rgba(0,0,0,0)','circle-radius':13,'circle-stroke-color':'#2a2230','circle-stroke-width':3}}]}});
+mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');mapa.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+window.mapa=mapa;
+const pto=(i,p)=>({type:'Feature',properties:p,geometry:{type:'Point',coordinates:[lon[i]/1e5,lat[i]/1e5]}});
+
+// ---------- cálculo y dibujo ----------
+function filtra(){
+  const d=$('#fDep').value,e=$('#fEmp').value,l=$('#fLin').value.trim().toUpperCase(),tt=[...document.querySelectorAll('[data-t]')].map(x=>x.checked),li=l?new Set(B.tLin.map((x,i)=>x[0].toUpperCase()===l?i:-1).filter(i=>i>=0)):null;
+  $('#fLin').setCustomValidity(li&&!li.size?'No existe esa línea':'');
+  const o=[];for(let i=0;i<N;i++){if(dep[i]===255||(D.retro&&dep[i]!==PIURA)||!tt[tipo(i)]||(d!==''&&dep[i]!=d)||(e!==''&&emp[i]!=e)||(li&&!li.has(lin[i])))continue;o.push(i)}
+  return o;
+}
+function pinta(){
+  if(!D)return;
+  const todos=filtra(),C=CL[modo],cta=new Array(C.n.length+1).fill(0),fs=[];vis=[];
+  for(const i of todos){const c=clase(i);cta[c<0?C.n.length:c]++;if(off.has(c))continue;vis.push(i);fs.push(pto(i,{i,k:tipo(i),c:c<0?SD:C.c[c]}))}
+  if(mapaListo)mapa.getSource('act').setData({type:'FeatureCollection',features:fs});
+  if(mapaListo)mapa.getSource('est').setData({type:'FeatureCollection',features:D.est.map((e,i)=>({type:'Feature',properties:{i,c:e[7]?CL.t.c[CL.t.f(e[5]*10)]:'#fff'},geometry:{type:'Point',coordinates:[e[2],e[3]]}}))});
+  $('#ley').innerHTML=C.n.map((n,k)=>cta[k]||modo!=='u'?`<button data-c="${k}" aria-pressed="${!off.has(k)}" title="Mostrar u ocultar"><i style="background:${C.c[k]}"></i>${n}<em>${ent(cta[k])}</em></button>`:'').join('')+(cta[C.n.length]?`<button data-c="-1" aria-pressed="${!off.has(-1)}"><i style="background:${SD}"></i>Sin dato<em>${ent(cta[C.n.length])}</em></button>`:'');
+  const r=resumen(vis);
+  $('#kpi').innerHTML=kpis(r).slice(0,4).map(k=>`<div><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
+  const L=porLinea(vis);$('#tRank').textContent=modo==='a'?'Líneas más por encima de la normal':'Líneas más expuestas';
+  const key=modo==='a'?'da':'max';L.sort((a,b)=>b[key]-a[key]);
+  $('#rank').innerHTML=L.slice(0,8).map(x=>`<li><button data-l="${x.l}"><span>${esc(x.c)}</span><b>${modo==='a'?sg(x.da):num(x.max)} °C</b><small>${esc(x.n||'Sin nombre en la capa de líneas')} · ${ent(x.q)} estr.</small></button></li>`).join('')||'<li class="nota">No hay estructuras con estos filtros.</li>';
+  avisos();if(sel>=0)ficha(sel);
+  const cort={t:['<10','10–20','20–25','25–30','30–35','≥35 °C'],a:['< −4','−4 a −2','±2','+2 a +4','> +4 °C'],u:C.n}[modo];
+  $('#leyM').innerHTML=`<b>${{t:'Instalaciones: máxima',a:'Diferencia vs. normal',u:'Umbral Art. 4'}[modo]}, ${D.f.slice(8)}/${D.f.slice(5,7)}/${D.f.slice(0,4)}</b>`+cort.map((n,k)=>modo!=='u'||cta[k]?`<span><i style="background:${C.c[k]}"></i>${n}</span>`:'').join('');
+  $('#bInfo').textContent=`${bonita(D.f)} · ${ent(vis.length)} instalaciones`;
+}
+function resumen(v){let s=0,n=0,mx=-1e9,im=-1,c30=0,a2=0,na=0,su=0,ev=0,sa=0;for(const i of v){const t=D.t[i];if(t!==ND){s+=t;n++;if(t>mx){mx=t;im=i}if(t>=300)c30++}if(D.a[i]!==ND){na++;sa+=D.a[i];if(D.a[i]>20)a2++}const u=art4(i).e;if(u===0)su++;if(u<2)ev++}return{n,prom:n?s/n/10:null,max:n?mx/10:null,im,c30,a2,na,su,ev,da:na?sa/na/10:null}}
+function kpis(r){const p=(a,b)=>b?num(a/b*100,0)+' %':'S/D';return modo==='u'&&r.ev?[['activos evaluados',ent(r.ev)],['superan +2 °C',ent(r.su)],['del total evaluado',p(r.su,r.ev)],['temperatura más alta',num(r.max)+' °C']]:[['activos mostrados',ent(r.n)],['temperatura promedio',num(r.prom)+' °C'],['temperatura más alta',num(r.max)+' °C'],modo==='a'?['a más de 2 °C sobre la normal',ent(r.a2)]:['con 30 °C o más',ent(r.c30)]]}
+function porLinea(v){const M=new Map();for(const i of v){if(tipo(i)||D.t[i]===ND)continue;let x=M.get(lin[i]);if(!x){const q=B.tLin[lin[i]];M.set(lin[i],x={l:lin[i],c:q[0],n:q[1],kv:q[2],q:0,s:0,max:-99,im:-1,sa:0,na:0,e:emp[i]})}x.q++;x.s+=D.t[i]/10;if(D.t[i]/10>x.max){x.max=D.t[i]/10;x.im=i}if(D.a[i]!==ND){x.sa+=D.a[i]/10;x.na++}}const o=[...M.values()];o.forEach(x=>{x.prom=x.s/x.q;x.da=x.na?x.sa/x.na:-99});return o}
+function avisos(){
+  const a=$('#avFecha');a.hidden=!D.retro;a.textContent='Retrospectiva: datos reales de enero a mayo de 2026, solo Piura. Sirve para ver cómo funciona el umbral; el decreto no regía.';
+  const m=$('#avModo');let t='';if(modo==='u')t=D.retro||vig(D.f)?'Se evalúa la lectura de la estación de referencia de cada activo. Solo Piura tiene línea base 2026.':'El umbral rige del 1 de enero al 31 de mayo de 2027. Para ver cómo funciona, elige un día de la retrospectiva 2026.';
+  m.hidden=!t;m.textContent=t;$('#crit').hidden=modo!=='u';
+}
+async function irA(f){
+  try{const d=await cargar(f);const cambio=!D||D.retro!==d.retro;F=f;D=d;$('#fecha').value=f;const o=INDICE.fechas.indexOf(f);$('#ant').disabled=o<=0;$('#sig').disabled=o>=INDICE.fechas.length-1;
+    if(cambio){off.clear();if(d.retro){$('#fDep').value=PIURA;$('#fDep').disabled=true;ponModo('u',false);encuadra(idxPiura)}else{$('#fDep').disabled=false;if(cambio&&$('#fDep').value==PIURA&&irA.r)$('#fDep').value=''}irA.r=d.retro}
+    pinta()}catch(e){alert(e.message)}
+}
+function ponModo(m,p=true){modo=m;off.clear();document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(p)pinta()}
+function encuadra(v){if(!v.length)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of v){a=Math.min(a,lon[i]);c=Math.max(c,lon[i]);b=Math.min(b,lat[i]);d=Math.max(d,lat[i])}mapa.fitBounds([[a/1e5,b/1e5],[c/1e5,d/1e5]],{padding:50,maxZoom:14,duration:700})}
+
+// ---------- estaciones en tiempo real: lectura tal como la reporta SENAMHI, sin estimaciones ----------
+const RT_URL='https://servicios.senamhi.gob.pe/api/station/variables/TEMPERATURA/stations',RT_H=2,RT_MIN=10;   // antigüedad máxima (horas) y minutos entre consultas
+let RT=null,rtReloj=0,rtTurno=0;
+function etiqueta(txt){
+  const id='rt'+txt;if(mapa.hasImage(id))return id;
+  const q=2,c=document.createElement('canvas');let x=c.getContext('2d');const f=`600 ${12*q}px "Segoe UI",Arial,sans-serif`;x.font=f;
+  const w=Math.ceil(x.measureText(txt).width)+10*q,h=17*q;c.width=w;c.height=h;x=c.getContext('2d');x.font=f;x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#fff';x.strokeStyle='#0b5cad';x.lineWidth=q;x.beginPath();x.roundRect(q/2,q/2,w-q,h-q,4*q);x.fill();x.stroke();x.fillStyle='#0a3d73';x.fillText(txt,w/2,h/2+q/2);
+  mapa.addImage(id,x.getImageData(0,0,w,h),{pixelRatio:q});return id;
+}
+async function leeRt(){
+  clearTimeout(rtReloj);if(!$('#vRt').checked)return;
+  const m=++rtTurno,c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+  try{const y=await fetch(RT_URL,{signal:c.signal,cache:'no-store'});if(!y.ok)throw 0;const j=await y.json();if(!j.status||!Array.isArray(j.data))throw 0;if(m!==rtTurno)return;
+    const L=[];for(const e of j.data){const p=window.ESTACIONES&&ESTACIONES[e.stationId];if(!p||e.value==null||!e.lastValidAt)continue;const h=(Date.now()-Date.parse(e.lastValidAt+'-05:00'))/36e5;if(h<=RT_H&&h>-.5)L.push({n:p[0],d:p[1],x:p[2],y:p[3],z:p[4],v:e.value,t:e.lastValidAt})}
+    if(!L.length)throw 0;const u=L.reduce((a,e)=>e.t>a?e.t:a,'');RT={L,hora:u.slice(11,16),f:u.slice(0,10)};
+    mapa.getSource('rt').setData({type:'FeatureCollection',features:L.map((e,i)=>({type:'Feature',properties:{i,v:e.v,img:etiqueta(num(e.v)+' °C')},geometry:{type:'Point',coordinates:[e.x,e.y]}}))});
+    $('#rtInfo').textContent=`${L.length} estaciones, lecturas hasta las ${RT.hora} del ${RT.f.slice(8)}/${RT.f.slice(5,7)}. Acerca el mapa para ver más etiquetas.`;
+  }catch(e){if(m===rtTurno)$('#rtInfo').textContent=RT?`Sin conexión con SENAMHI. Se muestran las lecturas de las ${RT.hora} del ${RT.f.slice(8)}/${RT.f.slice(5,7)}.`:'Sin conexión con SENAMHI: no hay lecturas en tiempo real.'}
+  finally{clearTimeout(t);if(m===rtTurno)rtReloj=setTimeout(leeRt,RT_MIN*6e4)}
+}
+const cerca=(p,capa,r)=>{let m=1e9,f=null;for(const q of mapa.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:capa})){const k=mapa.project(q.geometry.coordinates),d=(k.x-p.x)**2+(k.y-p.y)**2;if(d<m){m=d;f=q}}return f};
+const enRt=p=>$('#vRt').checked&&RT?cerca(p,['rt','rtEti'],tactil.matches?8:3):null;
+const rtTxt=f=>{const e=RT.L[f.properties.i];return `Estación ${esc(e.n)} (${esc(e.d)}): <b>${num(e.v)} °C</b> a las ${e.t.slice(11,16)}`};
+
+// ---------- ficha ----------
+function ficha(i){
+  sel=i;const k=tipo(i),t=D.t[i],a=D.a[i],u=art4(i),b=$('#ficha'),L=k?null:B.tLin[lin[i]],x=k===1?B.se[i-B.n[0]]:k===2?B.cg[i-B.n[0]-B.n[1]]:null;
+  if(mapaListo)mapa.getSource('sel').setData({type:'FeatureCollection',features:[pto(i,{})]});
+  const P=INDICE.perspectiva.filter(p=>p[1]===B.tSec[sec[i]]).sort((p,q)=>p[0]-q[0]);
+  let h=`<header><div><h2>${TN[k]} ${esc(cod[i])}</h2><div class="nota" style="margin:2px 0 0">${L?esc(L[0]+' · '+(L[1]||'sin nombre')):esc(B.tEmp[emp[i]])}</div></div><button class="x" aria-label="Cerrar ficha">×</button></header>
+  <p class="gr">${t===ND?'S/D':num(t/10)+' °C'}</p><p class="nota" style="margin:0">Máxima estimada del aire, ${bonita(D.f)}</p>
+  <dl><dt>Frente a la normal del mes</dt><dd>${a===ND?'S/D':sg(a/10)+' °C'}</dd>${k?'':`<dt>Empresa</dt><dd>${esc(B.tEmp[emp[i]])}</dd>`}${L&&L[2]?`<dt>Tensión</dt><dd>${L[2]} kV</dd>`:''}${k===1&&x[0]?`<dt>Tensión</dt><dd>${esc(x[0])} kV</dd>`:''}${k===2?`<dt>Tipo</dt><dd>${esc(x[0].toLowerCase())}</dd>`:''}<dt>Departamento</dt><dd>${esc(B.tDep[dep[i]])}</dd><dt>Altitud</dt><dd>${alt[i]===ND?'S/D':ent(alt[i])+' m'}</dd><dt>Coordenadas</dt><dd>${(lat[i]/1e5).toFixed(5)}, ${(lon[i]/1e5).toFixed(5)}</dd></dl>
+  <h2 style="font-size:13px;margin-top:12px">Umbral del Artículo 4</h2>`;
+  if(u.e<2)h+=`<span class="eti" style="background:${CL.u.c[u.e]};color:#fff">${CL.u.n[u.e]}</span><dl><dt>Estación de referencia</dt><dd>${esc(B.base[u.r].n)} (${B.base[u.r].cod})</dd><dt>${crit?`Promedio del mes (${u.n} días)`:'Máxima medida'}</dt><dd>${num(u.v)} °C</dd><dt>Base ${MES[mesDe(D.f)-1]} 2026</dt><dd>${num(u.b,2)} °C</dd><dt>Diferencia</dt><dd><b>${(u.dt>0?'+':'')+num(u.dt,2)} °C</b></dd></dl>`;
+  else h+=`<p style="margin:4px 0;font-size:13px">${CL.u.n[u.e]}.</p>`;
+  h+=`<h2 style="font-size:13px;margin-top:12px">Últimos días</h2><div id="graf" style="min-height:112px"></div>`;
+  if(P.length)h+=`<h2 style="font-size:13px;margin-top:12px">Perspectiva: ${esc(B.tSec[sec[i]].toLowerCase())}</h2><table><thead><tr><th>Mes</th><th class="n">Prob. sobre lo normal</th></tr></thead><tbody>${P.map(p=>`<tr><td>${MES[p[0]-1]}</td><td class="n">${num(p[4],0)} %</td></tr>`).join('')}</tbody></table>`;
+  b.innerHTML=h;b.hidden=false;b.querySelector('.x').onclick=cierra;grafico(i);
+}
+function cierra(){sel=-1;$('#ficha').hidden=true;mapa.getSource('sel').setData(vacio)}
+async function grafico(i){
+  const o=INDICE.fechas.indexOf(D.f),re=D.retro,fs=INDICE.fechas.slice(Math.max(0,o-14),o+1).filter(f=>(f<'2026-06-01')===re);
+  const ds=await Promise.all(fs.map(f=>cargar(f).catch(()=>null)));const g=$('#graf');if(sel!==i||!g||D.f!==fs.at(-1))return;
+  const p=ds.map(d=>d&&d.t[i]!==ND?{f:d.f,v:d.t[i]/10}:null).filter(Boolean);if(p.length<2){g.innerHTML='<p class="nota">Aún no hay suficientes días.</p>';return}
+  const w=308,h=112,l=28,r=34,to=12,bo=20,lo=Math.floor(Math.min(...p.map(q=>q.v))-1),hi=Math.ceil(Math.max(...p.map(q=>q.v))+1),X=k=>l+k*(w-l-r)/(p.length-1),Y=v=>to+(hi-v)*(h-to-bo)/(hi-lo),dm=f=>f.slice(8)+'/'+f.slice(5,7),z=p.at(-1);
+  g.innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Temperatura máxima estimada: de ${num(p[0].v)} a ${num(z.v)} °C"><g stroke="#e2dce4"><path d="M${l} ${Y(hi-1)}H${w-r}M${l} ${Y(lo+1)}H${w-r}"/></g><g font-size="11" fill="#655a6b"><text x="${l-5}" y="${Y(hi-1)+4}" text-anchor="end">${hi-1}</text><text x="${l-5}" y="${Y(lo+1)+4}" text-anchor="end">${lo+1}</text><text x="${l}" y="${h-4}">${dm(p[0].f)}</text><text x="${w-r}" y="${h-4}" text-anchor="end">${dm(z.f)}</text></g><polyline fill="none" stroke="#c8400f" stroke-width="2" stroke-linejoin="round" points="${p.map((q,k)=>X(k)+','+Y(q.v)).join(' ')}"/><line id="cr" y1="${to}" y2="${h-bo}" stroke="#655a6b" hidden/><circle id="pc" r="4" cx="${X(p.length-1)}" cy="${Y(z.v)}" fill="#c8400f" stroke="#fff" stroke-width="2"/><text x="${w-r+6}" y="${Y(z.v)+4}" font-size="12" font-weight="600" fill="#2a2230">${num(z.v)}</text></svg>`;
+  const s=g.firstChild,tip=$('#tip');s.onmousemove=e=>{const q=s.getBoundingClientRect(),k=Math.max(0,Math.min(p.length-1,Math.round(((e.clientX-q.left)/q.width*w-l)/((w-l-r)/(p.length-1)))));const c=s.querySelector('#cr');c.removeAttribute('hidden');c.setAttribute('x1',X(k));c.setAttribute('x2',X(k));s.querySelector('#pc').setAttribute('cx',X(k));s.querySelector('#pc').setAttribute('cy',Y(p[k].v));muestraTip(e,`${dm(p[k].f)}: ${num(p[k].v)} °C`)};s.onmouseleave=()=>{tip.hidden=true;s.querySelector('#cr').setAttribute('hidden','');s.querySelector('#pc').setAttribute('cx',X(p.length-1));s.querySelector('#pc').setAttribute('cy',Y(z.v))};
+}
+function muestraTip(e,h){const t=$('#tip'),z=$('#zona').getBoundingClientRect();t.innerHTML=h;t.hidden=false;const x=e.clientX-z.left,y=e.clientY-z.top;t.style.left=Math.max(4,Math.min(x+12,z.width-t.offsetWidth-6))+'px';t.style.top=Math.max(4,y-34)+'px'}
+
+// ---------- reporte y exportación ----------
+function filtrosTxt(){const f=[];if($('#fDep').value!=='')f.push('departamento '+B.tDep[$('#fDep').value]);if($('#fEmp').value!=='')f.push(B.tEmp[$('#fEmp').value]);if($('#fLin').value.trim())f.push('línea '+$('#fLin').value.trim());const t=[...document.querySelectorAll('[data-t]')];if(t.some(x=>!x.checked))f.push('solo '+t.filter(x=>x.checked).map(x=>x.parentNode.textContent.toLowerCase()).join(' y '));if(off.size)f.push('clases ocultas: '+[...off].map(k=>k<0?'sin dato':CL[modo].n[k].toLowerCase()).join(', '));return f.length?f.join('; '):'ninguno'}
+function tabla(c,f){return `<div class="tw"><table><thead><tr>${c.map(x=>`<th class="${x[1]?'n':''}">${x[0]}</th>`).join('')}</tr></thead><tbody>${f.map(r=>`<tr>${r.map((v,k)=>`<td class="${c[k][1]?'n':''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+async function reporte(){
+  const bt=$('#bRep');bt.disabled=true;bt.textContent='Preparando…';
+  for(let k=0;k<75;k++){mapa.redraw();if(k>2&&!mapa.isMoving()&&mapa.loaded())break;await new Promise(r=>setTimeout(r,200))}
+  mapa.redraw();bt.disabled=false;bt.textContent='Ver reporte';
+  let img='';try{img=mapa.getCanvas().toDataURL('image/jpeg',.85)}catch(e){}
+  const r=resumen(vis),L=porLinea(vis).sort((a,b)=>b.max-a.max),M={};
+  for(const i of vis){if(D.t[i]===ND)continue;const x=M[dep[i]]||(M[dep[i]]={n:0,s:0,m:-99,c:0,sa:0,na:0});x.n++;x.s+=D.t[i]/10;x.m=Math.max(x.m,D.t[i]/10);if(D.t[i]>=300)x.c++;if(D.a[i]!==ND){x.sa+=D.a[i]/10;x.na++}}
+  const act=D.retro||vig(D.f),m=mesDe(D.f),C=CL[modo];
+  let h=`<h1>Exposición al calor de la infraestructura eléctrica</h1><p style="margin:4px 0 0">Temperatura máxima del ${bonita(D.f)}${D.retro?' (retrospectiva, solo Piura)':''}. Filtros: ${esc(filtrosTxt())}.</p>
+  <div class="kpi">${kpis(r).map(k=>`<div><b>${k[1]}</b><span>${k[0]}</span></div>`).join('')}</div>${img?`<img src="${img}" alt="Mapa de activos">`:''}${img&&RT&&$('#vRt').checked?`<p class="nota">Puntos y etiquetas azules: temperatura reportada por las estaciones de SENAMHI, con lecturas hasta las ${RT.hora} del ${bonita(RT.f)}.</p>`:''}
+  <p class="nota">${C.n.map((n,k)=>modo!=='u'||vis.some(i=>clase(i)===k)?`<span style="white-space:nowrap;margin-right:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${C.c[k]};border:1px solid #8d8492"></span> ${n}</span>`:'').join(' ')}</p>
+  ${r.im>=0?`<p>El activo más expuesto es ${tipo(r.im)?'la '+TN[tipo(r.im)].toLowerCase():'la estructura'} <b>${esc(cod[r.im])}</b>${tipo(r.im)?'':' de la línea <b>'+esc(B.tLin[lin[r.im]][0])+'</b>'} (${esc(B.tDep[dep[r.im]])}), con ${num(r.max)} °C.</p>`:''}
+  <h2>Por departamento</h2>${tabla([['Departamento'],['Activos',1],['Promedio °C',1],['Máxima °C',1],['Con 30 °C o más',1],['Vs. normal °C',1]],Object.entries(M).sort((a,b)=>b[1].m-a[1].m).map(([k,x])=>[esc(B.tDep[k]),ent(x.n),num(x.s/x.n),num(x.m),ent(x.c),x.na?sg(x.sa/x.na):'S/D']))}
+  <h2>Veinte líneas más expuestas</h2>${tabla([['Línea'],['Nombre'],['kV',1],['Empresa'],['Estructuras',1],['Promedio °C',1],['Máxima °C',1]],L.slice(0,20).map(x=>[esc(x.c),esc(x.n||'Sin nombre'),x.kv||'',esc(B.tEmp[x.e]),ent(x.q),num(x.prom),num(x.max)]))}`;
+  if(act)h+=`<h2>Umbral del Artículo 4: estaciones de referencia de Piura</h2>${tabla([['Estación'],['Base 2026 °C',1],['Máxima del día °C',1],['Diferencia °C',1],['Día'],['Promedio del mes °C',1],['Diferencia °C',1],['Mes']],B.base.map((b,k)=>{const x=D.ref[k],q=b.base[m-1],e=v=>v==null?'Sin dato':Math.round((v-q)*1e4)/1e4>UMBRAL?'<b>Supera</b>':'No&nbsp;supera',z=v=>v==null?'S/D':(v-q>0?'+':'')+num(v-q,2);return[esc(b.n),num(q,2),num(x[0]),z(x[0]),e(x[0]),num(x[1],2),z(x[1]),e(x[1])]}))}<p class="nota">Falta confirmar con OSINERGMIN y el COES si el +2 °C se evalúa por día o por mes.</p>`;
+  else h+=`<h2>Umbral del Artículo 4</h2><p>No aplica a esta fecha: el D.S. N° 034-2026-EM rige del 1 de enero al 31 de mayo de 2027.</p>`;
+  h+=`<h2>Alcance de los datos</h2><p class="nota">Fuente: SENAMHI, ${ent(D.est.length)} estaciones con lectura ese día, sin control de calidad. La temperatura de cada activo es una estimación del aire por distancia y altitud, con error medio de ±1.6 °C${D.retro?' en condiciones normales; en la retrospectiva hay menos estaciones y el error puede ser mayor':''}. No es la temperatura del conductor ni del equipo, y no acredita por sí sola el umbral del Artículo 4. Datos actualizados el ${esc(INDICE.generado)}.</p>`;
+  $('#hoja').innerHTML=h;$('#rep').showModal();$('#rep').scrollTop=0;
+}
+function csv(){
+  const q=v=>/[;"\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v,c=(v,d=1)=>v==null?'':v.toFixed(d),o=['fecha;tipo;codigo_nombre;linea;empresa;departamento;latitud;longitud;altitud_m;temperatura_c;dif_normal_c;estado_art4;estacion_referencia;dif_base2026_c'];
+  for(const i of vis){const u=art4(i);o.push([D.f,TN[tipo(i)],q(cod[i]),tipo(i)?'':q(B.tLin[lin[i]][0]),q(B.tEmp[emp[i]]),B.tDep[dep[i]],c(lat[i]/1e5,5),c(lon[i]/1e5,5),alt[i]===ND?'':alt[i],D.t[i]===ND?'':c(D.t[i]/10),D.a[i]===ND?'':c(D.a[i]/10),CL.u.n[u.e],u.e<2?B.base[u.r].n:'',u.e<2?c(u.dt,2):''].join(';'))}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+o.join('\r\n')],{type:'text/csv'}));a.download=`Exposicion_calor_${D.f}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+// ---------- controles ----------
+const angosta=matchMedia('(max-width:820px),(max-height:500px)'),tactil=matchMedia('(pointer:coarse)');
+function panel(v){$('#lado').classList.toggle('abierto',v);$('#bPanel').setAttribute('aria-expanded',v);$('#bPanel').textContent=v?'Cerrar':'Datos y filtros'}
+function capas(v){$('#base').classList.toggle('abierto',v);$('#bCapas').setAttribute('aria-expanded',v);$('#bCapas').textContent=v?'Capas ×':'Capas'}
+$('#bPanel').onclick=()=>panel(!$('#lado').classList.contains('abierto'));$('#bVer').onclick=()=>panel(false);$('#bCapas').onclick=()=>capas(!$('#base').classList.contains('abierto'));
+{const R=INDICE.fechas.filter(f=>f>='2026-06-01').reverse(),P=INDICE.fechas.filter(f=>f<'2026-06-01'),dm=f=>`${f.slice(8)}/${f.slice(5,7)}/${f.slice(0,4)}`,op=f=>`<option value="${f}">${dm(f)}</option>`;
+ $('#fecha').innerHTML=`<optgroup label="Días con datos">${R.map(op).join('')}</optgroup>`+[1,2,3,4,5].map(m=>`<optgroup label="Retrospectiva Piura, ${MES[m-1]} 2026">${P.filter(f=>mesDe(f)===m).map(op).join('')}</optgroup>`).join('');
+ const orden=(t,a)=>`<option value="">Todos</option>`+t.map((n,i)=>[n,i]).filter(x=>a.has(x[1])).sort((x,y)=>x[0].localeCompare(y[0],'es')).map(x=>`<option value="${x[1]}">${esc(x[0])}</option>`).join('');
+ $('#fDep').innerHTML=orden(B.tDep,new Set(dep));$('#fEmp').innerHTML=orden(B.tEmp,new Set(emp)).replace('Todos','Todas');$('#dlLin').innerHTML=B.tLin.map(l=>`<option value="${esc(l[0])}">${esc(l[1])}</option>`).join('');
+ $('#pie').textContent=`Datos actualizados el ${INDICE.generado}. Error medio de la estimación: ±1.6 °C.`}
+$('#fecha').onchange=e=>irA(e.target.value);$('#ant').onclick=()=>irA(INDICE.fechas[INDICE.fechas.indexOf(F)-1]);$('#sig').onclick=()=>irA(INDICE.fechas[INDICE.fechas.indexOf(F)+1]);
+$('#modo').onclick=e=>e.target.dataset.m&&ponModo(e.target.dataset.m);$('#criterio').onchange=e=>{crit=+e.target.value;pinta()};
+$('#ley').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.c;off.has(k)?off.delete(k):off.add(k);pinta()};
+for(const s of['#fDep','#fEmp','#fLin'])$(s).onchange=()=>{pinta();encuadra(vis);$('#fLin').reportValidity()};document.querySelectorAll('[data-t]').forEach(x=>x.onchange=pinta);
+$('#limpiar').onclick=()=>{if(!D.retro)$('#fDep').value='';$('#fEmp').value='';$('#fLin').value='';document.querySelectorAll('[data-t]').forEach(x=>x.checked=true);off.clear();pinta();encuadra(vis)};
+$('#rank').onclick=e=>{const b=e.target.closest('button');if(b)panel(false);if(b)encuadra(vis.filter(i=>!tipo(i)&&lin[i]==b.dataset.l))};
+$('#fondo').onchange=e=>['gris','topo','sat'].forEach(k=>mapa.setLayoutProperty(k,'visibility',k===e.target.value?'visible':'none'));
+$('#vLin').onchange=e=>mapa.setLayoutProperty('lin','visibility',e.target.checked?'visible':'none');$('#vEst').onchange=e=>mapa.setLayoutProperty('est','visibility',e.target.checked?'visible':'none');
+$('#vRt').onchange=e=>{for(const k of['rt','rtEti'])mapa.setLayoutProperty(k,'visibility',e.target.checked?'visible':'none');$('#rtInfo').hidden=!e.target.checked;leeRt()};
+$('#bRep').onclick=reporte;$('#bCsv').onclick=csv;$('#bImp').onclick=()=>print();
+// el diálogo no se pagina al imprimir: la hoja pasa al cuerpo de la página y luego vuelve
+addEventListener('beforeprint',()=>{if($('#rep').open){$('#rep').close();document.body.append($('#hoja'));document.body.classList.add('imp')}});
+addEventListener('afterprint',()=>{if(document.body.classList.contains('imp')){document.body.classList.remove('imp');$('#rep').append($('#hoja'));$('#rep').showModal()}});
+$('#bCer').onclick=()=>$('#rep').close();
+mapa.once('style.load',()=>{mapaListo=true;pinta();leeRt()});
+mapa.on('mousemove',e=>{const q=enRt(e.point);if(q){mapa.getCanvas().style.cursor='';return muestraTip(e.originalEvent,rtTxt(q))}
+  const est=mapa.getLayoutProperty('est','visibility')==='visible'?mapa.queryRenderedFeatures(e.point,{layers:['est']}):[],a=est.length?[]:mapa.queryRenderedFeatures([[e.point.x-3,e.point.y-3],[e.point.x+3,e.point.y+3]],{layers:['act']});mapa.getCanvas().style.cursor=a.length?'pointer':'';
+  if(est.length){const s=D.est[est[0].properties.i];muestraTip(e.originalEvent,`Estación ${esc(s[0])}: ${num(s[5])} °C${s[7]?'':' (excluida del cálculo)'}`)}
+  else if(a.length){const i=a[0].properties.i;muestraTip(e.originalEvent,`${tipo(i)?TN[tipo(i)]+' '+esc(cod[i]):esc(B.tLin[lin[i]][0])+' · '+esc(cod[i])}: ${D.t[i]===ND?'S/D':num(D.t[i]/10)+' °C'}`)}else $('#tip').hidden=true});
+mapa.on('mouseout',()=>$('#tip').hidden=true);mapa.on('movestart',()=>$('#tip').hidden=true);
+mapa.on('click',e=>{const q=enRt(e.point);if(q)return muestraTip(e.originalEvent,rtTxt(q));const a=cerca(e.point,['act'],tactil.matches?14:5);$('#tip').hidden=true;if(angosta.matches)capas(false);a?ficha(a.properties.i):cierra()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel>=0&&!$('#rep').open)cierra()});
+ponModo('t',false);irA(INDICE.fechas.at(-1));
+</script>
+<script>
+(()=>{const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));let llave;
+window.abre=async n=>{const y=await fetch(n+'.bin',{cache:'no-cache'});if(!y.ok)throw new Error('red');const d=new Uint8Array(await y.arrayBuffer());
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12),additionalData:new TextEncoder().encode(n)},llave,d.slice(12));
+  return URL.createObjectURL(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).blob())};
+const corre=u=>new Promise((ok,mal)=>{const s=document.createElement('script');s.onload=ok;s.onerror=mal;s.src=u;document.head.appendChild(s)});
+const caja=document.getElementById('acceso'),f=caja.querySelector('form'),er=document.getElementById('accErr'),bt=f.querySelector('button');
+f.onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;bt.textContent='Abriendo…';
+  try{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('clave').value.trim()),'PBKDF2',false,['deriveKey']);
+    llave=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b('aeL5etTCRR1lvcV0uZbTjA=='),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
+    const u=[await abre('data/indice'),await abre('data/estaciones'),await abre('data/base')];for(const x of u)await corre(x);
+    caja.remove();const s=document.createElement('script');s.textContent=document.getElementById('app').textContent;document.body.appendChild(s);
+  }catch(x){er.textContent=x.name==='OperationError'?'Contraseña incorrecta.':'No se pudo abrir el visor. Revisa tu conexión o actualiza el navegador.';bt.disabled=false;bt.textContent='Entrar'}}})();
+</script>
+</body>
+</html>
